@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 license = { text = "MIT" }
 readme = "README.md"
 authors = [{ name = "Marc Lavallee" }]
+keywords = ["ai-agents", "llm", "specification", "conformance", "agent-skills", "cli"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "License :: OSI Approved :: MIT License",
@@ -29,7 +30,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lavallee/chip"
+Homepage = "https://lavallee.github.io/chip/"
+Documentation = "https://lavallee.github.io/chip/"
 Repository = "https://github.com/lavallee/chip"
 Issues = "https://github.com/lavallee/chip/issues"
 Changelog = "https://github.com/lavallee/chip/blob/main/CHANGELOG.md"

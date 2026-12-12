@@ -125,6 +125,41 @@ named `chipspec` because `chip` is squatted). The `chip` CLI ships with it:
 `validate`, `fixtures`, `digest`, `preflight`, `lint`, `receipt` — the
 host-independent verbs only.
 
+## Quickstart
+
+Clone the repo and run the conformance CLI against one of the bundled example chips:
+
+```console
+$ chip validate examples/bounded-recommendation
+ok: examples.bounded-recommendation 0.1.0
+    class      deterministic
+    entrypoint impl.chip_impl:run
+    ceiling    synthesize
+    schemas    5 declared, all present
+
+$ chip fixtures examples/bounded-recommendation
+ok: 4 fixture(s), required kinds present
+    adversarial  adversarial
+    failure      failure
+    positive     positive
+    quiet        quiet
+
+$ chip digest examples/bounded-recommendation
+sha256:34efc3069cc3135d50632303f529312fd9dd157ceb17dc64792b0e19c0e2a5ea
+```
+
+## Non-goals
+
+- **Not a host or execution runtime.** `chipspec` validates manifests, schemas,
+  fixtures, digests, and receipts; it never schedules, activates, or runs chips
+  in production (see [chipsocket](https://github.com/lavallee/chipsocket) or fab).
+- **Not a workflow orchestrator or agent framework.** Chips are linear,
+  pull/invoke units with explicit authority ceilings, not open-ended multi-agent
+  graphs.
+- **Not for every agent behavior.** One-off prompts and stateless utilities
+  should stay prose skills or plain code; use the admission rule (spec §4.1)
+  before packaging a chip.
+
 ## Status
 
 v0 experiment — two hosts (fab, and the socket runner), contract under active
@@ -146,6 +181,7 @@ decision models.
 | `docs/` | The ladder, the socket, host execution contract, candidate ledger, related work |
 | `ROADMAP.md` | The sequenced bets |
 | `tests/` | The conformance test suite |
+| `llms.txt` | Concise machine-readable overview for coding agents |
 
 ## Design principles
 

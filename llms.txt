@@ -1,0 +1,35 @@
+# chip (chipspec)
+
+> A contract for portable, versioned operational components: chips compose into circuits; hosts bind and run them. This repository holds the specification, validation library (`import chip`), conformance kit, CLI (`chip`), and seven lifecycle agent skills. Zero runtime dependencies.
+
+## Install
+
+- From source (PyPI registration pending): `pip install git+https://github.com/lavallee/chip`
+- With JSON Schema payload validation: `pip install "chipspec[jsonschema] @ git+https://github.com/lavallee/chip"`
+- Distribution name: `chipspec`; import package and CLI: `chip`. Requires Python 3.12+.
+
+## Core CLI Commands (host-independent)
+
+- `chip --version` — print package and spec version
+- `chip validate <pkg>` — validate manifest and declared schemas
+- `chip fixtures <pkg>` — list fixtures and check §7 coverage (`positive`, `quiet`, `failure`, `adversarial`)
+- `chip digest <pkg>` — print content-addressed identity (`sha256:...`, §16.1)
+- `chip preflight <pkg>` — check package loads in this environment (§16.4)
+- `chip lint <pkg>` — preflight plus authoring conventions
+- `chip receipt [FILE]` — validate run/outcome receipts (JSON or JSONL; stdin by default)
+
+## Companion Packages
+
+- Socket runner (second host): https://github.com/lavallee/chipsocket (`chipsocket`)
+- Reference gateway & meter: https://github.com/lavallee/somm (`somm`)
+
+## Key Docs & Examples
+
+- Website: https://lavallee.github.io/chip/
+- Normative spec: `spec/chip-spec.md`
+- The code-vs-model ladder: `docs/skill-to-chip.md`
+- Socket design: `docs/socket.md`
+- Falsification criteria: `docs/falsification.md`
+- Related work: `docs/related-work.md`
+- Example chips: `examples/bounded-recommendation/`, `examples/publication-attention/`, `examples/circuits/`
+- Bundled agent skills: `src/chip/skills/` (mirrored to `skills/`)
