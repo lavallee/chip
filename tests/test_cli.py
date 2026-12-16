@@ -183,3 +183,92 @@ def test_receipt_rejects_a_superseded_tier_schema(capsys, tmp_path):
     code, payload = run(capsys, "receipt", str(path))
     assert code == 1
     assert "unknown schema" in payload["results"][0]["error"]
+
+
+def test_receipt_validates_pretty_printed_single_json(capsys, tmp_path):
+    from chip.receipts import Authority, Coordinates, build_receipt
+
+    receipt = build_receipt(
+        Coordinates(run="run:1", installation="i", circuit="c", chip="ch", binding="b"),
+        run_status="completed",
+        semantic_outcome="quiet",
+        terminal_reason="no-actionable-finding",
+        digests={"contract": "sha:c", "implementation": "sha:i"},
+        authority=Authority(effective_ceiling="observe", reason="unevaluated-tuple"),
+    )
+    path = tmp_path / "pretty.json"
+    path.write_text(json.dumps(receipt.to_dict(), indent=2) + "\n", encoding="utf-8")
+    code, payload = run(capsys, "receipt", str(path))
+    assert code == 0
+    assert payload["ok"] is True
+    assert len(payload["results"]) == 1
+    assert payload["results"][0]["kind"] == "run"
+
+
+def test_receipt_validates_multiline_jsonl(capsys, tmp_path):
+    from chip.receipts import Authority, Coordinates, build_outcome_receipt, build_receipt
+
+    run_receipt = build_receipt(
+        Coordinates(run="run:1", installation="i", circuit="c", chip="ch", binding="b"),
+        run_status="completed",
+        semantic_outcome="quiet",
+        terminal_reason="no-actionable-finding",
+        digests={"contract": "sha:c", "implementation": "sha:i"},
+        authority=Authority(effective_ceiling="observe", reason="unevaluated-tuple"),
+    )
+    outcome_receipt = build_outcome_receipt(
+        run_ref="rcpt:1",
+        chip_verdict="quiet",
+        host_decision="quiet",
+        followed_chip=True,
+        at="2026-07-25T12:00:00Z",
+    )
+    path = tmp_path / "stream.jsonl"
+    path.write_text(
+        json.dumps(run_receipt.to_dict()) + "\n" + json.dumps(outcome_receipt.to_dict()) + "\n",
+        encoding="utf-8",
+    )
+    code, payload = run(capsys, "receipt", str(path))
+    assert code == 0
+    assert payload["ok"] is True
+    assert [r["kind"] for r in payload["results"]] == ["run", "outcome"]
+
+
+@pytest.mark.parametrize("raw_json", ["[]", "null", "123", '"hi"'])
+def test_receipt_rejects_non_object_json_cleanly(capsys, tmp_path, raw_json):
+    path = tmp_path / "non_obj.json"
+    path.write_text(raw_json + "\n", encoding="utf-8")
+
+    code, payload = run(capsys, "receipt", str(path))
+    assert code == 1
+    assert payload["ok"] is False
+    assert "must be an object" in payload["results"][0]["error"]
+
+    # Also verify plain text mode exits 1 cleanly without raising.
+    text_code = main(["receipt", str(path)])
+    out = capsys.readouterr().out
+    assert text_code == 1
+    assert "FAIL:" in out
+    assert "must be an object" in out
+
+
+def test_receipt_rejects_non_object_line_in_jsonl_cleanly(capsys, tmp_path):
+    from chip.receipts import Authority, Coordinates, build_receipt
+
+    run_receipt = build_receipt(
+        Coordinates(run="run:1", installation="i", circuit="c", chip="ch", binding="b"),
+        run_status="completed",
+        semantic_outcome="quiet",
+        terminal_reason="no-actionable-finding",
+        digests={"contract": "sha:c", "implementation": "sha:i"},
+        authority=Authority(effective_ceiling="observe", reason="unevaluated-tuple"),
+    )
+    path = tmp_path / "mixed.jsonl"
+    path.write_text(json.dumps(run_receipt.to_dict()) + "\n[]\n", encoding="utf-8")
+
+    code, payload = run(capsys, "receipt", str(path))
+    assert code == 1
+    assert payload["ok"] is False
+    assert payload["results"][0]["ok"] is True
+    assert payload["results"][1]["ok"] is False
+    assert "must be an object" in payload["results"][1]["error"]
