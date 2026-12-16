@@ -257,6 +257,26 @@ def test_load_chip_package_resolves_versionless_file(publication_attention_manif
         assert "@" not in resolved[ref].name
 
 
+def test_load_chip_package_rejects_schema_path_traversal(publication_attention_manifest, tmp_path):
+    outside = tmp_path / "outside.json"
+    outside.write_text(json.dumps({"type": "object"}), encoding="utf-8")
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    publication_attention_manifest["contract"]["inputs"][0]["schema"] = "../outside.json@1"
+    (pkg / "chip.json").write_text(json.dumps(publication_attention_manifest), encoding="utf-8")
+    with pytest.raises(ManifestError, match="outside package root"):
+        load_chip_package(pkg)
+
+
+def test_load_chip_package_rejects_absolute_schema_path(publication_attention_manifest, tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    publication_attention_manifest["contract"]["inputs"][0]["schema"] = "/etc/hosts"
+    (pkg / "chip.json").write_text(json.dumps(publication_attention_manifest), encoding="utf-8")
+    with pytest.raises(ManifestError, match="relative path"):
+        load_chip_package(pkg)
+
+
 # ---- semver helpers ----
 
 

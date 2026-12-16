@@ -74,22 +74,28 @@ class Fixture:
 def load_fixtures(fixtures_dir: str | Path) -> list[Fixture]:
     """Load every ``*/fixture.json`` under ``fixtures_dir`` (sorted by name).
 
-    Raises :class:`FixtureError` if the directory is missing or a fixture file is
-    malformed.
+    Raises :class:`FixtureError` if the directory is missing, a fixture escapes
+    ``fixtures_dir``, or a fixture file is malformed.
     """
     root = Path(fixtures_dir)
     if not root.is_dir():
         raise FixtureError(f"fixtures directory not found: {root}")
+    root_resolved = root.resolve()
     fixtures: list[Fixture] = []
-    for child in sorted(root.iterdir()):
+    for child in sorted(root_resolved.iterdir()):
         fixture_file = child / "fixture.json"
         if not fixture_file.is_file():
             continue
+        fixture_resolved = fixture_file.resolve()
+        if not fixture_resolved.is_relative_to(root_resolved):
+            raise FixtureError(
+                f"fixture {child.name!r} resolves outside fixtures directory {root_resolved}"
+            )
         try:
-            data = json.loads(fixture_file.read_text(encoding="utf-8"))
+            data = json.loads(fixture_resolved.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
             raise FixtureError(f"fixture {child.name!r}: invalid JSON: {exc}") from exc
-        fixtures.append(Fixture.from_dict(data, name=child.name, path=fixture_file))
+        fixtures.append(Fixture.from_dict(data, name=child.name, path=fixture_resolved))
     if not fixtures:
         raise FixtureError(f"no fixtures (*/fixture.json) found under {root}")
     return fixtures
@@ -99,20 +105,38 @@ def validate_fixture_coverage(manifest_dir: str | Path) -> list[Fixture]:
     """Assert a chip package ships the §7-required fixture kinds; return them.
 
     Reads the package's ``chip.json`` to locate the ``evaluation.fixtures``
-    directory, loads all fixtures, and requires at least one positive, quiet,
-    failure, and adversarial fixture. Raises :class:`FixtureError` listing any
-    missing kinds.
+    directory, confines it within the package root, loads all fixtures, and
+    requires at least one positive, quiet, failure, and adversarial fixture.
+    Raises :class:`FixtureError` on confinement violations or missing kinds.
     """
     root = Path(manifest_dir)
+    root_resolved = root.resolve()
     manifest_path = root / "chip.json"
-    fixtures_subdir = "fixtures/"
+    fixtures_subdir: Any = "fixtures/"
     if manifest_path.is_file():
+        manifest_resolved = manifest_path.resolve()
+        if not manifest_resolved.is_relative_to(root_resolved):
+            raise FixtureError(f"chip.json resolves outside package root {root_resolved}")
         try:
-            data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            data = json.loads(manifest_resolved.read_text(encoding="utf-8"))
             fixtures_subdir = data.get("evaluation", {}).get("fixtures", "fixtures/")
         except json.JSONDecodeError as exc:
             raise FixtureError(f"chip.json is not valid JSON: {exc}") from exc
-    fixtures = load_fixtures(root / fixtures_subdir)
+    if not isinstance(fixtures_subdir, str) or not fixtures_subdir.strip():
+        raise FixtureError(
+            f"evaluation.fixtures must be a non-empty relative path, got {fixtures_subdir!r}"
+        )
+    fixtures_rel = Path(fixtures_subdir)
+    if fixtures_rel.is_absolute():
+        raise FixtureError(
+            f"evaluation.fixtures {fixtures_subdir!r} must be a relative path within package root"
+        )
+    fixtures_resolved = (root_resolved / fixtures_rel).resolve()
+    if not fixtures_resolved.is_relative_to(root_resolved):
+        raise FixtureError(
+            f"evaluation.fixtures {fixtures_subdir!r} resolves outside package root {root_resolved}"
+        )
+    fixtures = load_fixtures(fixtures_resolved)
     present = {f.kind for f in fixtures}
     missing = [k for k in REQUIRED_KINDS if k not in present]
     if missing:
