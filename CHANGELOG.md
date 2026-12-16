@@ -4,6 +4,29 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-16
+
+### Security
+
+- **Package-root confinement:** `load_chip_package()`, `validate_fixture_coverage()`,
+  `load_fixtures()`, `package_digest()`, `split_entrypoint()`, `_module_is_importable()`,
+  and `cmd_lint()` now strictly confine manifests, schemas, fixtures, entrypoints,
+  and symlinks inside the package root (rejecting `..` traversal, absolute paths,
+  and escaping symlinks cleanly).
+
+### Fixed
+
+- **Receipt immutability & `chip receipt` CLI hardening:** `Receipt.to_dict()`
+  now deep-copies all mutable blocks; `validate_receipt()` raises `ReceiptError`
+  on non-dict/non-list sub-objects; `chip receipt` parses both pretty-printed
+  single JSON objects and JSONL and returns clean exit-1 errors on non-object JSON;
+  `chip digest --json` now emits structured JSON errors on `ChipError`.
+- **Placement invariants & docs parity:** `PlacementEvidence` rejects `bool` /
+  non-`int` counts, negative or impossible failure counts (`failures > calls`,
+  `envelope_failures > failures`), and duplicate dates in `from_daily()`; synced
+  `README.md`, `llms.txt`, and `RELEASING.md` to the 8-skill surface and
+  `.codex-plugin/plugin.json`.
+
 ### Changed
 
 - `ROADMAP.md` item 6 (learn the band, then receipt what was learned) is
