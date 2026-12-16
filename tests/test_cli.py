@@ -155,6 +155,50 @@ def test_lint_warns_without_failing(capsys):
     assert any("gateway_prompt.md" in w for w in payload["warnings"])
 
 
+@pytest.mark.parametrize("use_abs", [False, True])
+def test_lint_does_not_read_outside_fixtures_on_confinement_escape(
+    capsys, tmp_path, monkeypatch, use_abs
+):
+    outside = tmp_path / "outside"
+    case = outside / "case1"
+    case.mkdir(parents=True)
+    (case / "fixture.json").write_text(
+        json.dumps({"kind": "positive", "input": {}, "expected": {"kind": "quiet"}}),
+        encoding="utf-8",
+    )
+
+    pkg = tmp_path / "pkg"
+    shutil.copytree(PUB, pkg)
+    manifest_path = pkg / "chip.json"
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    data["evaluation"]["fixtures"] = str(outside) if use_abs else "../outside"
+    manifest_path.write_text(json.dumps(data), encoding="utf-8")
+
+    def _forbid_load_fixtures(*_args, **_kwargs):
+        raise AssertionError("cmd_lint must not call load_fixtures for escaping fixtures path")
+
+    monkeypatch.setattr("chip.cli.load_fixtures", _forbid_load_fixtures)
+
+    code, payload = run(capsys, "lint", str(pkg))
+    assert code == 1
+    assert payload["ok"] is False
+    assert any(c["name"] == "fixtures" and not c["ok"] for c in payload["checks"])
+
+
+def test_digest_json_reports_escaping_symlink_cleanly(capsys, tmp_path):
+    outside = tmp_path / "secret.txt"
+    outside.write_text("outside\n", encoding="utf-8")
+    pkg = tmp_path / "pkg"
+    shutil.copytree(PUB, pkg)
+    (pkg / "escape.txt").symlink_to(outside)
+
+    code, payload = run(capsys, "digest", str(pkg))
+    assert code == 1
+    assert payload["ok"] is False
+    assert "error" in payload
+    assert "outside package root" in payload["error"]
+
+
 def test_receipt_validates_a_current_receipt(capsys, tmp_path):
     from chip.receipts import Authority, Coordinates, build_receipt
 

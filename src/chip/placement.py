@@ -206,6 +206,18 @@ class PlacementEvidence:
     def __post_init__(self) -> None:
         if not isinstance(self.subject, str) or not self.subject.strip():
             raise PlacementError("placement evidence: 'subject' must be a non-empty string")
+        for name in (
+            "calls",
+            "distinct_inputs",
+            "active_days",
+            "span_days",
+            "peak_day_calls",
+            "failures",
+            "envelope_failures",
+        ):
+            value = getattr(self, name)
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise PlacementError(f"{self.subject}: {name!r} must be an integer")
         if self.calls <= 0:
             raise PlacementError(f"{self.subject}: 'calls' must be positive")
         if self.distinct_inputs <= 0:
@@ -270,11 +282,12 @@ class PlacementEvidence:
         """
         seen_dates: set[str] = set()
         for d in days:
-            if d.date in seen_dates:
+            key = d.date.strip()
+            if key in seen_dates:
                 raise PlacementError(
                     f"{subject}: duplicate day observation for date {d.date!r}"
                 )
-            seen_dates.add(d.date)
+            seen_dates.add(key)
         observed = [d for d in days if d.calls > 0]
         if not observed:
             raise PlacementError(f"{subject}: needs at least one day with calls")

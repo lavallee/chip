@@ -369,6 +369,49 @@ def test_from_daily_rejects_duplicate_dates() -> None:
     with pytest.raises(PlacementError, match="duplicate"):
         PlacementEvidence.from_daily("p.w", dup_with_zero, distinct_inputs=5)
 
+    dup_padded = [
+        DayObservation("2026-01-01", 10),
+        DayObservation(" 2026-01-01 ", 20),
+    ]
+    with pytest.raises(PlacementError, match="duplicate"):
+        PlacementEvidence.from_daily("p.w", dup_padded, distinct_inputs=5)
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "calls",
+        "distinct_inputs",
+        "active_days",
+        "span_days",
+        "peak_day_calls",
+        "failures",
+        "envelope_failures",
+    ],
+)
+@pytest.mark.parametrize("bad_value", [True, False, 1.5, "1"])
+def test_evidence_rejects_bool_and_non_int_fields(field_name: str, bad_value: object) -> None:
+    base: dict[str, object] = dict(
+        subject="p.w",
+        calls=10,
+        distinct_inputs=5,
+        active_days=2,
+        span_days=2,
+        peak_day_calls=5,
+        failures=1,
+        envelope_failures=1,
+    )
+    base[field_name] = bad_value
+    with pytest.raises(PlacementError, match="must be an integer"):
+        PlacementEvidence(**base)  # type: ignore[arg-type]
+
+
+def test_from_daily_rejects_bool_int_arguments() -> None:
+    with pytest.raises(PlacementError, match="must be an integer"):
+        PlacementEvidence.from_daily("p.w", _days(2, 10), distinct_inputs=True)
+    with pytest.raises(PlacementError, match="must be an integer"):
+        PlacementEvidence.from_daily("p.w", _days(2, 10), distinct_inputs=5, span_days=True)
+
 
 def test_assess_rejects_a_non_evidence_argument() -> None:
     with pytest.raises(PlacementError):

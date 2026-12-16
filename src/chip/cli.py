@@ -94,7 +94,7 @@ def cmd_fixtures(args: argparse.Namespace) -> int:
 def cmd_digest(args: argparse.Namespace) -> int:
     try:
         digest = package_digest(args.package)
-    except OSError as exc:
+    except (OSError, ChipError) as exc:
         _emit({"ok": False, "error": str(exc)}, args.json, [f"{_FAIL}: {exc}"])
         return 1
     _emit({"ok": True, "digest": digest}, args.json, [digest])
@@ -130,6 +130,7 @@ def cmd_lint(args: argparse.Namespace) -> int:
     warnings: list[str] = []
 
     root = Path(args.package)
+    fixtures_ok = any(n == "fixtures" and o for n, o, _ in report.checks)
     if report.alias:
         manifest, _ = load_chip_package(root)
         if not (root / "README.md").is_file():
@@ -148,24 +149,29 @@ def cmd_lint(args: argparse.Namespace) -> int:
                     "hybrid chip ships no impl/gateway_prompt.md — nothing declares which "
                     "artifact `optimize` may re-derive"
                 )
-        try:
-            fixtures = load_fixtures(root / manifest.evaluation.fixtures)
-            kinds = {f.kind for f in fixtures}
-            if "duplicate" not in kinds:
-                warnings.append(
-                    "no duplicate fixture — at-least-once delivery is the delivery model, "
-                    "so the dedupe path deserves a case"
-                )
-            if manifest.implementation.implementation_class == "hybrid" and not any(
-                f.canned_gateway_result for f in fixtures
-            ):
-                warnings.append(
-                    "hybrid chip has no fixture with a cannedGatewayResult — its suite "
-                    "cannot run without a live model, so it can only ever record a "
-                    "canned tuple and stays capped at observe (§10.2)"
-                )
-        except FixtureError:
-            pass  # already a hard failure in the preflight checks
+        if fixtures_ok:
+            root_resolved = root.resolve()
+            fixtures_rel = Path(manifest.evaluation.fixtures)
+            fixtures_dir = (root_resolved / fixtures_rel).resolve()
+            if not fixtures_rel.is_absolute() and fixtures_dir.is_relative_to(root_resolved):
+                try:
+                    fixtures = load_fixtures(fixtures_dir)
+                    kinds = {f.kind for f in fixtures}
+                    if "duplicate" not in kinds:
+                        warnings.append(
+                            "no duplicate fixture — at-least-once delivery is the delivery model, "
+                            "so the dedupe path deserves a case"
+                        )
+                    if manifest.implementation.implementation_class == "hybrid" and not any(
+                        f.canned_gateway_result for f in fixtures
+                    ):
+                        warnings.append(
+                            "hybrid chip has no fixture with a cannedGatewayResult — its suite "
+                            "cannot run without a live model, so it can only ever record a "
+                            "canned tuple and stays capped at observe (§10.2)"
+                        )
+                except FixtureError:
+                    pass  # already a hard failure in the preflight checks
 
     payload = {"ok": report.ok, "checks": checks, "warnings": warnings}
     lines = [f"{_OK if o else _FAIL}: {n:<17} {d}" for n, o, d in report.checks]
