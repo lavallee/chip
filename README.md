@@ -99,7 +99,7 @@ Most behaviors should not be chips. The admission rule (spec §4.1) and the
 ## What this repository is
 
 The contract itself: the spec, a validation library, a conformance kit, and
-seven agent skills over the lifecycle. It is **not a runtime** and has zero
+eight agent skills over the lifecycle. It is **not a runtime** and has zero
 runtime dependencies. fab is the reference host (being open-sourced);
 [chipsocket](https://github.com/lavallee/chipsocket) is the second host;
 [somm](https://github.com/lavallee/somm) is a reference gateway and meter.
@@ -176,7 +176,7 @@ decision models.
 | --- | --- |
 | `spec/` | The chip spec — the normative contract text |
 | `src/chip/` | The `chip` package: validation, placement, candidates, conformance helpers, and the CLI |
-| `src/chip/skills/` | The seven agent skills, mirrored to `skills/` as a Claude Code plugin |
+| `src/chip/skills/` | The eight agent skills, mirrored to `skills/` as a Claude Code plugin |
 | `examples/` | Example chips exercising the contract |
 | `docs/` | The ladder, the socket, host execution contract, candidate ledger, related work |
 | `ROADMAP.md` | The sequenced bets |

@@ -1,6 +1,6 @@
 # chip (chipspec)
 
-> A contract for portable, versioned operational components: chips compose into circuits; hosts bind and run them. This repository holds the specification, validation library (`import chip`), conformance kit, CLI (`chip`), and seven lifecycle agent skills. Zero runtime dependencies.
+> A contract for portable, versioned operational components: chips compose into circuits; hosts bind and run them. This repository holds the specification, validation library (`import chip`), conformance kit, CLI (`chip`), and eight lifecycle agent skills. Zero runtime dependencies.
 
 ## Install
 

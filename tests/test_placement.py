@@ -335,6 +335,41 @@ def test_evidence_needs_a_subject() -> None:
         PlacementEvidence.from_daily("  ", _days(2, 10), distinct_inputs=5)
 
 
+def test_evidence_rejects_impossible_failure_counts() -> None:
+    base = dict(
+        subject="p.w",
+        calls=10,
+        distinct_inputs=5,
+        active_days=2,
+        span_days=2,
+        peak_day_calls=5,
+    )
+    with pytest.raises(PlacementError):
+        PlacementEvidence(**base, failures=-1)
+    with pytest.raises(PlacementError):
+        PlacementEvidence(**base, envelope_failures=-1)
+    with pytest.raises(PlacementError):
+        PlacementEvidence(**base, failures=11)
+    with pytest.raises(PlacementError):
+        PlacementEvidence(**base, failures=3, envelope_failures=4)
+
+
+def test_from_daily_rejects_duplicate_dates() -> None:
+    dup_active = [
+        DayObservation("2026-07-01", 10),
+        DayObservation("2026-07-01", 20),
+    ]
+    with pytest.raises(PlacementError, match="duplicate"):
+        PlacementEvidence.from_daily("p.w", dup_active, distinct_inputs=5)
+
+    dup_with_zero = [
+        DayObservation("2026-07-01", 10),
+        DayObservation("2026-07-01", 0),
+    ]
+    with pytest.raises(PlacementError, match="duplicate"):
+        PlacementEvidence.from_daily("p.w", dup_with_zero, distinct_inputs=5)
+
+
 def test_assess_rejects_a_non_evidence_argument() -> None:
     with pytest.raises(PlacementError):
         assess({"subject": "p.w"})  # type: ignore[arg-type]
