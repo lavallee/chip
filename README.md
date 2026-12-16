@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/lavallee/chip/actions/workflows/ci.yml/badge.svg)](https://github.com/lavallee/chip/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
+[![Docs & Use Cases](https://img.shields.io/badge/docs-lavallee.github.io%2Fchip-0f2a4a.svg)](https://lavallee.github.io/chip/)
 
 Every behavior an agent performs sits somewhere on a ladder between prose a
 model reads and plain code nothing reads. Most of it pools at the prose end,
@@ -12,6 +13,18 @@ is the push-back: a way to find the rung each behavior belongs on, move it
 there on evidence rather than taste, and move it back when a stronger model
 reclaims it. The goal is not to drive everything to the code end. It is to
 evict from the model everything except the judgment that earns its place.
+
+## Concrete use cases: socket vs. chip
+
+Most teams start with **[`chipsocket`](https://github.com/lavallee/chipsocket)** on a single Python function and only graduate to a **`chip`** when a behavior earns standing governance, durable state, or an authority ceiling. See the [interactive use-case explorer](https://lavallee.github.io/chip/#use-cases) and [side-by-side comparison vs. routers & DSPy](https://lavallee.github.io/chip/vs-routers.html).
+
+| Use case | What code closes vs. what hits the model | Where it lands |
+| --- | --- | --- |
+| **Headline same-event dedup** *(production, ~18k/day)* | Lexical score `< 0.15` (`DIFFERENT`, 96.8% vs 7B model's 90.6%) and `>= 0.75` (`SAME`, 99.2% vs 98.8%); model answers the middle band. Closes **49%** by code. | Stays a **`chipsocket`** (`cut_member`) |
+| **Support ticket triage** *(offline example in `chipsocket`)* | Clear P1 outages & invoice lookups answered in `<2ms` at `$0`; ambiguous tickets abstain to mid-tier model with a 3% gold shadow + noise floor. | Stays a **`chipsocket`** |
+| **Invoice policy screening** *(Phase 0 zero-risk migration)* | `recorded()` seats the incumbent LLM's existing verdict at `$0` extra cost; free rules & `banded()` cheap model shadow until `chipsocket cuts` proves the safe band. | Phase 0 **`chipsocket`** → `cut_member` |
+| **PR & dependency risk gate** | Docs/tests-only diffs emit `quiet`; ambiguous diffs hit 1 bounded gateway stage with tainted PR text isolated; auth/migration paths require human review. | Graduates to a **`hybrid chip`** |
+| **Regulatory / CVE watchdog** *(bundled in `examples/`)* | `publication-attention` (hybrid, ceiling `observe`) dedupes by content digest; `bounded-recommendation` (deterministic, ceiling `synthesize`) emits at most one human-gated effect. | **Two-chip linear circuit** |
 
 ## The ladder
 

@@ -1,7 +1,40 @@
-/* chip explainer: the ladder picker and the stepped socket call.
- * No dependencies. Everything degrades to static content without it. */
+/* chip & chipsocket explainer: use-case explorer, ladder picker, and stepped socket call.
+ * Zero dependencies. Degrades cleanly to static content without JS. */
 (function () {
   "use strict";
+
+  // ---- use-case explorer ---------------------------------------------------
+  var ucTabs = Array.prototype.slice.call(document.querySelectorAll(".uc-tab"));
+  var ucPanels = Array.prototype.slice.call(document.querySelectorAll(".uc-panel"));
+
+  function showUseCase(id) {
+    ucTabs.forEach(function (btn) {
+      btn.setAttribute("aria-selected", String(btn.dataset.uc === id));
+    });
+    ucPanels.forEach(function (panel) {
+      panel.classList.toggle("is-active", panel.dataset.uc === id);
+    });
+  }
+
+  ucTabs.forEach(function (btn) {
+    btn.addEventListener("click", function () { showUseCase(btn.dataset.uc); });
+  });
+
+  var ucList = document.querySelector(".uc-tabs");
+  if (ucList) {
+    ucList.addEventListener("keydown", function (e) {
+      var i = ucTabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var j = e.key === "ArrowRight" || e.key === "ArrowDown" ? (i + 1) % ucTabs.length
+            : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i - 1 + ucTabs.length) % ucTabs.length
+            : -1;
+      if (j < 0) return;
+      e.preventDefault();
+      ucTabs[j].focus();
+      showUseCase(ucTabs[j].dataset.uc);
+    });
+  }
+  if (ucTabs.length) showUseCase(ucTabs[0].dataset.uc);
 
   // ---- the ladder ---------------------------------------------------------
   var rungs = Array.prototype.slice.call(document.querySelectorAll(".rung"));
@@ -27,7 +60,7 @@
       showRung(rungs[j].dataset.rung);
     });
   }
-  showRung("2");
+  if (rungs.length) showRung("2");
 
   // ---- the call -------------------------------------------------------------
   var call = document.querySelector(".call");

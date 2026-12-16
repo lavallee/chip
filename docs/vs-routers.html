@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>chip &amp; chipsocket vs RouteLLM, LiteLLM Shadow, DSPy &amp; AgentRun</title>
+<meta name="description" content="Side-by-side comparison of chip and chipsocket against LLM routers (RouteLLM), shadow evaluators (LiteLLM, Ramp), typed prompt frameworks (DSPy, Instructor, BAML), workflow DSLs (AgentRun), and DMN rules engines.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="logo" href="./">
+      <span class="mark">chip &amp; chipsocket</span>
+      <span class="mark-sub">vs routers &amp; frameworks</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="./">overview</a>
+      <a href="./#use-cases">use cases</a>
+      <a href="./#socket">socket</a>
+      <a href="vs-routers.html" aria-current="page">vs routers</a>
+      <a class="gh" href="https://github.com/lavallee/chip" rel="noopener">chip</a>
+      <a class="gh" href="https://github.com/lavallee/chipsocket" rel="noopener">chipsocket</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Comparison · Grounded in docs/related-work.md</p>
+      <h1>chip &amp; chipsocket vs routers, shadow evals, and agent frameworks</h1>
+      <p class="lede">
+        Most adjacent tools solve a different layer—and several compose directly with
+        <strong>chipsocket</strong>. This page states what each tool owns, what it leaves out, and
+        when to pick one over the other.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Side-by-side capability matrix</h2>
+      <p class="section-lede">
+        <code>chipsocket</code> operates <em>below</em> one function call to decide whether
+        deterministic code or a model should answer, with a receipt and a noise floor on every
+        sampled comparison. <code>chip</code> governs standing behaviors with typed ports and
+        fail-closed authority.
+      </p>
+
+      <table class="measures">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>chip + chipsocket</th>
+            <th>RouteLLM / LLMRouter</th>
+            <th>LiteLLM / Ramp Shadow</th>
+            <th>DSPy / Instructor / BAML</th>
+            <th>AgentRun / Workflow DSLs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Code-first with explicit abstention</th>
+            <td>Yes — <code>code</code> member runs first and returns <code>Abstain(reason, score)</code></td>
+            <td>No — routes between models by predicted query difficulty</td>
+            <td>No — mirrors model-to-model traffic</td>
+            <td>No — optimizes or types the model call itself</td>
+            <td>Manual branching in graph nodes</td>
+          </tr>
+          <tr>
+            <th scope="row">Noise-floor measurement</th>
+            <td>Yes — <code>noise=True</code> re-runs the answering member on the same sample (Diffy pattern)</td>
+            <td>No</td>
+            <td>No — raw shadow disagreement only</td>
+            <td>No</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th scope="row">Receipt per call (incl. quiet runs)</th>
+            <td>Yes — JSONL receipt with every attempt, trigger class, cost, and shadow</td>
+            <td>Metrics / logs</td>
+            <td>Shadow comparison logs</td>
+            <td>Trace logs (optional)</td>
+            <td>Workflow execution trace</td>
+          </tr>
+          <tr>
+            <th scope="row">Learned score cutoffs with evidence digest</th>
+            <td>Yes — <code>chipsocket cuts</code> + <code>cut_member</code> hashes the exact receipts &amp; labels</td>
+            <td>Trained router weights</td>
+            <td>No</td>
+            <td>Prompt/weight optimization</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th scope="row">Phase 0 zero-change observation</th>
+            <td>Yes — <code>recorded()</code> seats incumbent verdict at $0 extra cost</td>
+            <td>Requires routing traffic</td>
+            <td>Requires proxy routing</td>
+            <td>Requires replacing call</td>
+            <td>Requires migrating workflow</td>
+          </tr>
+          <tr>
+            <th scope="row">Standing governance &amp; authority ceilings</th>
+            <td>Yes — <code>chip</code> manifest, fail-closed ceilings, adversarial fixtures</td>
+            <td>No</td>
+            <td>No</td>
+            <td>No</td>
+            <td>Host-owned permissions on graph</td>
+          </tr>
+          <tr>
+            <th scope="row">Composes with chipsocket?</th>
+            <td>—</td>
+            <td>Can sit as a <code>model</code> member</td>
+            <td>Replaced by <code>s.shadow()</code> locally</td>
+            <td>Yes — great inside a <code>model</code> member</td>
+            <td>Yes — a socket sits inside one step</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="two-col" style="margin-top:2rem;">
+        <div>
+          <h3>When to choose chip + chipsocket</h3>
+          <ul class="field">
+            <li>You have a high-volume decision function where 30–70% of inputs might be answerable by rules, and you want <strong>receipted proof</strong> before cutting LLM spend.</li>
+            <li>You want to evaluate a cheaper model or rule change on live traffic with a <strong>noise floor</strong> so temperature variance doesn’t fool you.</li>
+            <li>You want a standing background job (feed watcher, PR gate, triage monitor) with <strong>quiet receipts</strong>, <strong>adversarial fixtures</strong>, and <strong>fail-closed authority</strong>.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>When to choose another tool instead</h3>
+          <ul class="field">
+            <li><strong>Need open-ended multi-step agent graphs?</strong> Use a workflow DSL like AgentRun or LangGraph; put a <code>chipsocket</code> inside any individual decision node.</li>
+            <li><strong>Need better structured outputs or prompt optimization?</strong> Use Instructor, BAML, or DSPy inside your socket’s <code>model</code> member.</li>
+            <li><strong>Need a multi-provider LLM proxy / ledger?</strong> Use <a href="https://lavallee.github.io/somm/">somm</a> (built-in <code>SommGateway</code> adapter) or LiteLLM behind the socket.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="aside" style="margin-top:2rem;">
+        Full academic and ecosystem survey (including Diffy, GitHub Scientist, Camunda DMN, and
+        learning-to-defer papers):
+        <a href="https://github.com/lavallee/chip/blob/main/docs/related-work.md">chip/docs/related-work.md</a>.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <a href="./">← Back to chip &amp; chipsocket</a> ·
+      <a href="https://lavallee.github.io/">Lyra Forge OSS</a> ·
+      <a href="https://github.com/lavallee/chip" rel="noopener">chip</a> ·
+      <a href="https://github.com/lavallee/chipsocket" rel="noopener">chipsocket</a>
+    </p>
+    <p class="tiny">A contract, not a platform.</p>
+  </div>
+</footer>
+
+</body>
+</html>
