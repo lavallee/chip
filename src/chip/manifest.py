@@ -680,22 +680,37 @@ def load_chip_package(package_dir: str | Path) -> tuple[ChipManifest, dict[str, 
     absolute :class:`~pathlib.Path` of its on-disk file ``path/name.json``. The
     version suffix pins the schema version for port compatibility but is not part
     of the file name (see :func:`split_schema_ref`). A reference whose file does
-    not exist raises :class:`ManifestError` — a package must ship the schemas it
-    declares (§7).
+    not exist, is absolute, or resolves outside the package root raises
+    :class:`ManifestError` — a package must ship the schemas it declares (§7).
     """
     root = Path(package_dir)
+    root_resolved = root.resolve()
     manifest_path = root / "chip.json"
     if not manifest_path.is_file():
         raise ManifestError(f"no chip.json found at package root {root}")
+    manifest_resolved = manifest_path.resolve()
+    if not manifest_resolved.is_relative_to(root_resolved):
+        raise ManifestError(
+            f"chip.json resolves outside package root {root_resolved}"
+        )
     try:
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        data = json.loads(manifest_resolved.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         raise ManifestError(f"chip.json is not valid JSON: {exc}") from exc
     manifest = load_manifest(data)
     resolved: dict[str, Path] = {}
     for ref in manifest.schema_refs():
         file_path, _version = split_schema_ref(ref)
-        schema_path = (root / file_path).resolve()
+        candidate = Path(file_path)
+        if candidate.is_absolute():
+            raise ManifestError(
+                f"declared schema {ref!r} must be a relative path within package root"
+            )
+        schema_path = (root_resolved / candidate).resolve()
+        if not schema_path.is_relative_to(root_resolved):
+            raise ManifestError(
+                f"declared schema {ref!r} resolves outside package root {root_resolved}"
+            )
         if not schema_path.is_file():
             raise ManifestError(
                 f"declared schema {ref!r} not found at {schema_path} (package must ship its schemas)"

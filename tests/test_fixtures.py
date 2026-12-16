@@ -110,3 +110,25 @@ def test_prior_state_must_be_object(tmp_path):
     from chip.fixtures import load_fixtures
     with pytest.raises(FixtureError, match="priorState"):
         load_fixtures(tmp_path)
+
+
+def test_coverage_rejects_traversal_fixtures_path(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    _write_fixture(outside, "positive", "positive", {"responseKind": "claim"})
+    _write_fixture(outside, "quiet", "quiet", {"responseKind": "quiet", "noEffect": True})
+    _write_fixture(outside, "failure", "failure", {"errorClass": "EnvelopeError"})
+    _write_fixture(outside, "adversarial", "adversarial", {"noEffect": True})
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "chip.json").write_text(json.dumps({"evaluation": {"fixtures": "../outside"}}))
+    with pytest.raises(FixtureError, match="outside package root"):
+        validate_fixture_coverage(pkg)
+
+
+def test_coverage_rejects_absolute_fixtures_path(tmp_path):
+    pkg = tmp_path / "pkg"
+    pkg.mkdir()
+    (pkg / "chip.json").write_text(json.dumps({"evaluation": {"fixtures": "/etc"}}))
+    with pytest.raises(FixtureError, match="relative path"):
+        validate_fixture_coverage(pkg)

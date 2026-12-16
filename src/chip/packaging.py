@@ -27,15 +27,28 @@ _EXCLUDE_SUFFIXES = {".pyc", ".pyo"}
 
 
 def _iter_files(root: Path):
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        parts = set(path.relative_to(root).parts)
+    root_resolved = root.resolve()
+    for path in sorted(root_resolved.rglob("*")):
+        rel = path.relative_to(root_resolved)
+        parts = set(rel.parts)
         if parts & _EXCLUDE_DIR_NAMES:
+            continue
+        if path.is_symlink():
+            try:
+                target = path.resolve()
+            except (OSError, RuntimeError) as exc:
+                raise ChipError(
+                    f"symlink {rel.as_posix()!r} could not be resolved: {exc}"
+                ) from exc
+            if not target.is_relative_to(root_resolved):
+                raise ChipError(
+                    f"symlink {rel.as_posix()!r} resolves outside package root {root_resolved}"
+                )
+        if not path.is_file():
             continue
         if path.suffix in _EXCLUDE_SUFFIXES:
             continue
-        yield path
+        yield path, rel
 
 
 def package_digest(package_dir: str | Path) -> str:
@@ -45,15 +58,15 @@ def package_digest(package_dir: str | Path) -> str:
     content-addressed store keyed on it, recomputes it at activation, and fails
     closed on an unexplained mismatch (§16.3).
 
-    Raises :class:`FileNotFoundError` if the directory does not exist.
+    Raises :class:`FileNotFoundError` if the directory does not exist, or
+    :class:`ChipError` if any symlink resolves outside the package root.
     """
     root = Path(package_dir)
     if not root.is_dir():
         raise FileNotFoundError(f"chip package directory not found: {root}")
     h = hashlib.sha256()
-    for path in _iter_files(root):
-        rel = path.relative_to(root).as_posix()
-        h.update(rel.encode("utf-8"))
+    for path, rel in _iter_files(root):
+        h.update(rel.as_posix().encode("utf-8"))
         h.update(b"\0")
         h.update(path.read_bytes())
         h.update(b"\0")
@@ -73,6 +86,20 @@ def split_entrypoint(entrypoint: str) -> tuple[str, str]:
     module, _, attr = entrypoint.partition(":")
     if not module or not attr:
         raise ManifestError(f"entrypoint {entrypoint!r} is missing a module or callable (§16.2)")
+    if ":" in attr:
+        raise ManifestError(
+            f"entrypoint {entrypoint!r} must contain a single ':' separator (§16.2)"
+        )
+    if not all(part.isidentifier() for part in module.split(".")):
+        raise ManifestError(
+            f"entrypoint {entrypoint!r} has invalid module path {module!r}: "
+            "must be dot-separated Python identifiers (§16.2)"
+        )
+    if not all(part.isidentifier() for part in attr.split(".")):
+        raise ManifestError(
+            f"entrypoint {entrypoint!r} has invalid callable {attr!r}: "
+            "must be a valid Python identifier (§16.2)"
+        )
     return module, attr
 
 
@@ -120,7 +147,7 @@ def preflight(package_dir: str | Path, *, check_entrypoint: bool = True) -> Pref
     try:
         report.digest = package_digest(root)
         report.record("digest", True, report.digest)
-    except OSError as exc:
+    except (OSError, ChipError) as exc:
         report.record("digest", False, str(exc))
         return report
 
@@ -174,8 +201,20 @@ def _module_is_importable(root: Path, module: str) -> Path | None:
     that only loads because something happened to be importable from the ambient
     environment is exactly the non-portable case §16.2 rules out.
     """
-    rel = Path(*module.split("."))
-    for candidate in (root / rel.with_suffix(".py"), root / rel / "__init__.py"):
-        if candidate.is_file():
-            return candidate
+    parts = module.split(".")
+    if not module or not all(part.isidentifier() for part in parts):
+        raise ManifestError(
+            f"invalid module path {module!r}: must be dot-separated Python identifiers (§16.2)"
+        )
+    root_resolved = root.resolve()
+    rel = Path(*parts)
+    for candidate in (root_resolved / rel.with_suffix(".py"), root_resolved / rel / "__init__.py"):
+        if candidate.is_symlink() or candidate.is_file():
+            resolved = candidate.resolve()
+            if not resolved.is_relative_to(root_resolved):
+                raise ManifestError(
+                    f"module {module!r} resolves outside package root {root_resolved}"
+                )
+            if resolved.is_file():
+                return resolved
     return None
