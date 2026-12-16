@@ -5,11 +5,13 @@ or missing, update this file *first*, then run the release.
 
 ## Versioning
 
-`chipspec` is a single package with one version, tracked in two places
+`chipspec` is a single package with one version, tracked in four places
 that must move together:
 
 - `pyproject.toml` (`[project].version`)
 - `src/chip/version.py`
+- `.claude-plugin/plugin.json` (`version`)
+- `.codex-plugin/plugin.json` (`version`)
 
 Version bump rules:
 
@@ -27,21 +29,24 @@ Version bump rules:
    uv run pytest -q
    ```
 
-2. **Bump both version strings.**
+2. **Bump all version strings.**
    ```bash
    OLD=0.1.0; NEW=0.1.1
    sed -i "s/version = \"$OLD\"/version = \"$NEW\"/" pyproject.toml
    sed -i "s/VERSION = \"$OLD\"/VERSION = \"$NEW\"/" src/chip/version.py
+   sed -i "s/\"version\": \"$OLD\"/\"version\": \"$NEW\"/" \
+     .claude-plugin/plugin.json .codex-plugin/plugin.json
    ```
 
 2b. **Re-sync the plugin skills tree.** `src/chip/skills/` is canonical and ships
-   with the package; `skills/` is the Claude Code plugin's copy.
+   with the package; `skills/` is the plugin copy used by both
+   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`.
    ```bash
    rm -rf skills && cp -r src/chip/skills skills
    ```
-   `tests/test_plugin_skills.py` fails on any drift in either direction, so this
-   is checked rather than remembered. Bump `version` in
-   `.claude-plugin/plugin.json` to match.
+   `tests/test_plugin_skills.py` fails on any drift in either direction and
+   verifies that `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`
+   both match `src/chip/version.py`, so this is checked rather than remembered.
 
 3. **Update `CHANGELOG.md`.** Add a new dated heading at the top:
    ```markdown
@@ -57,7 +62,9 @@ Version bump rules:
 
 4. **Update `docs/index.html`.** The GitHub Pages landing page is a
    marketing surface, not auto-generated — it lags if we forget.
-   Minimum edit on every release: the version marker in the header.
+   Minimum edits on every release: both version markers — the header badge
+   (`.mark-sub`, line 26) and the "Where it stands" status paragraph
+   (`#status`, line 582).
 
 5. **Run the test suite one more time.** Version bumps occasionally
    touch version-format tests.
@@ -67,7 +74,9 @@ Version bump rules:
 
 6. **Commit the release.**
    ```bash
-   git add pyproject.toml src/chip/version.py CHANGELOG.md docs/index.html
+   git add pyproject.toml src/chip/version.py \
+     .claude-plugin/plugin.json .codex-plugin/plugin.json \
+     skills CHANGELOG.md docs/index.html
    git commit -m "chore(release): X.Y.Z"
    ```
 
@@ -91,13 +100,18 @@ Version bump rules:
    EOF
    )"
    ```
-   Creating the release triggers `.github/workflows/publish.yml`
-   (trusted publishing, `skip-existing`) — no manual `uv publish` step.
+   `.github/workflows/publish.yml` is currently `workflow_dispatch`-only
+   (trusted publishing via OIDC, `skip-existing`, `pypi-chipspec` environment)
+   pending PyPI trusted publisher registration — creating a GitHub release
+   does **not** trigger it yet. Once the pending publisher is registered on
+   PyPI, dispatch `publish.yml` manually (or restore its `release:
+   types: [published]` trigger) rather than running `uv publish` locally.
 
 ## Post-release
 
 - Confirm the release at https://github.com/lavallee/chip/releases.
 - If `docs/index.html` changed, wait ~1 minute for GitHub Pages to
-  deploy, then verify the version marker updated.
-- Verify the publish workflow run went green and the new version shows
-  on https://pypi.org/project/chipspec/.
+  deploy, then verify both version markers updated.
+- Once PyPI trusted publishing is registered, dispatch `.github/workflows/publish.yml`
+  (or verify the release-triggered run once restored) and confirm the new
+  version shows on https://pypi.org/project/chipspec/.

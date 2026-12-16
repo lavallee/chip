@@ -226,6 +226,20 @@ class PlacementEvidence:
             raise PlacementError(
                 f"{self.subject}: 'peak_day_calls' must be in (0, {self.calls}]"
             )
+        if self.failures < 0:
+            raise PlacementError(f"{self.subject}: 'failures' must be non-negative")
+        if self.envelope_failures < 0:
+            raise PlacementError(f"{self.subject}: 'envelope_failures' must be non-negative")
+        if self.failures > self.calls:
+            raise PlacementError(
+                f"{self.subject}: 'failures' ({self.failures}) cannot exceed "
+                f"'calls' ({self.calls})"
+            )
+        if self.envelope_failures > self.failures:
+            raise PlacementError(
+                f"{self.subject}: 'envelope_failures' ({self.envelope_failures}) "
+                f"cannot exceed 'failures' ({self.failures})"
+            )
 
     @classmethod
     def from_daily(
@@ -254,6 +268,13 @@ class PlacementEvidence:
         counts do not sum across days — the same input recurring on two days is
         one distinct input, and only the caller's store can deduplicate it.
         """
+        seen_dates: set[str] = set()
+        for d in days:
+            if d.date in seen_dates:
+                raise PlacementError(
+                    f"{subject}: duplicate day observation for date {d.date!r}"
+                )
+            seen_dates.add(d.date)
         observed = [d for d in days if d.calls > 0]
         if not observed:
             raise PlacementError(f"{subject}: needs at least one day with calls")

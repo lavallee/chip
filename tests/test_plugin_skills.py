@@ -102,3 +102,16 @@ def test_claude_and_codex_manifests_agree():
     assert claude["version"] == codex["version"] == VERSION
     assert codex["skills"] == "./skills/"
     assert (ROOT / "skills").is_dir()
+
+
+def test_docs_skill_count_matches_shipped_skills():
+    """README.md and llms.txt must not advertise a stale skill count."""
+    assert len(EXPECTED) == 8
+    for name in ("README.md", "llms.txt"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert not re.search(r"\bseven\b[^.\n]*\bskills?\b", text, re.I), (
+            f"{name} still claims seven skills; {len(EXPECTED)} skills ship"
+        )
+        assert re.search(r"\beight\b[^.\n]*\bskills?\b", text, re.I), (
+            f"{name} should state the current skill count (eight)"
+        )
