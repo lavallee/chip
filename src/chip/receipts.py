@@ -25,6 +25,7 @@ Schema ids: ``chip.receipt/v0alpha1`` and ``chip.outcome/v0alpha1``.
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -77,6 +78,8 @@ class Coordinates:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Coordinates:
+        if not isinstance(data, dict):
+            raise ReceiptError(f"coordinates: must be an object, got {type(data).__name__}")
         missing = [k for k in ("run", "installation", "circuit", "chip", "binding") if not data.get(k)]
         if missing:
             raise ReceiptError(f"coordinates: missing {', '.join(missing)}")
@@ -113,11 +116,13 @@ class Authority:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Authority:
+        if not isinstance(data, dict):
+            raise ReceiptError(f"authority: must be an object, got {type(data).__name__}")
         ceiling = data.get("effectiveCeiling")
         reason = data.get("reason")
         if not ceiling:
             raise ReceiptError("authority: 'effectiveCeiling' is required")
-        if reason not in AUTHORITY_REASONS:
+        if not isinstance(reason, str) or reason not in AUTHORITY_REASONS:
             raise ReceiptError(
                 f"authority: reason {reason!r} is not one of {sorted(AUTHORITY_REASONS)}"
             )
@@ -156,17 +161,18 @@ class Receipt:
     supersedes: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        # Copy the mutable members: the dataclass is frozen, and handing out live
-        # references would let a caller edit a receipt through its own export.
+        # Deep-copy the mutable members: the dataclass is frozen, and handing out
+        # live references (including nested dicts/lists) would let a caller edit
+        # a receipt through its own export.
         out: dict[str, Any] = {
             "schema": RECEIPT_SCHEMA,
             "coordinates": self.coordinates.to_dict(),
             "runStatus": self.run_status,
             "semanticOutcome": self.semantic_outcome,
             "terminalReason": self.terminal_reason,
-            "digests": dict(self.digests),
+            "digests": copy.deepcopy(self.digests),
             "authority": self.authority.to_dict(),
-            "timing": dict(self.timing),
+            "timing": copy.deepcopy(self.timing),
         }
         for key, value in (
             ("inputs", self.inputs),
@@ -179,7 +185,7 @@ class Receipt:
             ("supersedes", self.supersedes),
         ):
             if value is not None:
-                out[key] = value
+                out[key] = copy.deepcopy(value)
         return out
 
     @classmethod
@@ -287,11 +293,16 @@ def validate_receipt(data: dict[str, Any]) -> None:
         if data[key] in (None, "", {}):
             raise ReceiptError(f"receipt: required field {key!r} must not be empty")
 
+    if not isinstance(data["coordinates"], dict):
+        raise ReceiptError("receipt: 'coordinates' must be an object")
+    if not isinstance(data["authority"], dict):
+        raise ReceiptError("receipt: 'authority' must be an object")
+
     Coordinates.from_dict(data["coordinates"])
     Authority.from_dict(data["authority"])
 
     reason = data["terminalReason"]
-    expected_status = TERMINAL_REASONS.get(reason)
+    expected_status = TERMINAL_REASONS.get(reason) if isinstance(reason, str) else None
     if expected_status is None:
         raise ReceiptError(
             f"receipt: terminalReason {reason!r} is not one of {sorted(TERMINAL_REASONS)}"
@@ -308,6 +319,15 @@ def validate_receipt(data: dict[str, Any]) -> None:
     for key in _REQUIRED_DIGESTS:
         if not digests.get(key):
             raise ReceiptError(f"receipt: digests.{key} is required")
+
+    for block in ("timing", "inputs", "state", "gateway", "decisions", "cost"):
+        val = data.get(block)
+        if val is not None and not isinstance(val, dict):
+            raise ReceiptError(f"receipt: {block!r} must be an object")
+
+    stages = data.get("stages")
+    if stages is not None and not isinstance(stages, list):
+        raise ReceiptError("receipt: 'stages' must be a list")
 
     effects = data.get("effects")
     if effects is not None:

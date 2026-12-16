@@ -165,3 +165,76 @@ def test_outcome_receipt_requires_a_run_reference():
             }
         )
     assert "runRef" in str(exc.value)
+
+
+# --- immutability & defensive validation ---
+
+
+def test_to_dict_deep_copies_mutable_blocks():
+    """Mutating any nested dict/list in to_dict() must never mutate the frozen Receipt."""
+    r = _receipt(
+        digests={"contract": "sha:c", "implementation": "sha:i", "extra": {"k": "v"}},
+        timing={"startedAt": "2026-01-01T00:00:00Z", "spans": {"total": 12}},
+        inputs={"ids": ["sig-1"], "evidenceRefs": ["sha:e"]},
+        state={"versionBefore": "v1", "versionAfter": "v2"},
+        stages=[{"stage": "normalize", "ms": 3}],
+        gateway={"profile": "triage", "servedModel": "m", "usage": {"tokensIn": 10}},
+        decisions={"validation": {"ok": True}, "dedupe": {"deduped": False}},
+        effects={"proposed": ["e1"], "approved": [], "rejected": [], "executed": []},
+        cost={"modelCostUsd": 0.002, "breakdown": {"input": 0.001}},
+    )
+    exported = r.to_dict()
+
+    exported["digests"]["extra"]["k"] = "mutated"
+    exported["timing"]["spans"]["total"] = 999
+    exported["inputs"]["ids"].append("sig-2")
+    exported["state"]["versionAfter"] = "v999"
+    exported["stages"][0]["ms"] = 999
+    exported["stages"].append({"stage": "injected", "ms": 1})
+    exported["gateway"]["usage"]["tokensIn"] = 999
+    exported["decisions"]["validation"]["ok"] = False
+    exported["effects"]["proposed"].append("e2")
+    exported["cost"]["breakdown"]["input"] = 99.0
+
+    assert r.digests == {"contract": "sha:c", "implementation": "sha:i", "extra": {"k": "v"}}
+    assert r.timing == {"startedAt": "2026-01-01T00:00:00Z", "spans": {"total": 12}}
+    assert r.inputs == {"ids": ["sig-1"], "evidenceRefs": ["sha:e"]}
+    assert r.state == {"versionBefore": "v1", "versionAfter": "v2"}
+    assert r.stages == [{"stage": "normalize", "ms": 3}]
+    assert r.gateway == {"profile": "triage", "servedModel": "m", "usage": {"tokensIn": 10}}
+    assert r.decisions == {"validation": {"ok": True}, "dedupe": {"deduped": False}}
+    assert r.effects == {"proposed": ["e1"], "approved": [], "rejected": [], "executed": []}
+    assert r.cost == {"modelCostUsd": 0.002, "breakdown": {"input": 0.001}}
+
+
+@pytest.mark.parametrize("bad", ["bad", [], None, 123])
+def test_validate_receipt_rejects_non_dict_coordinates(bad):
+    d = _receipt().to_dict()
+    d["coordinates"] = bad
+    with pytest.raises(ReceiptError):
+        validate_receipt(d)
+
+
+@pytest.mark.parametrize("bad", ["bad", [], None, 123])
+def test_validate_receipt_rejects_non_dict_authority(bad):
+    d = _receipt().to_dict()
+    d["authority"] = bad
+    with pytest.raises(ReceiptError):
+        validate_receipt(d)
+
+
+@pytest.mark.parametrize("block", ["timing", "inputs", "state", "gateway", "decisions", "cost"])
+def test_validate_receipt_rejects_non_dict_optional_blocks(block):
+    d = _receipt().to_dict()
+    d[block] = ["not", "a", "dict"]
+    with pytest.raises(ReceiptError) as exc:
+        validate_receipt(d)
+    assert block in str(exc.value)
+
+
+def test_validate_receipt_rejects_non_list_stages():
+    d = _receipt().to_dict()
+    d["stages"] = {"stage": "normalize"}
+    with pytest.raises(ReceiptError) as exc:
+        validate_receipt(d)
+    assert "stages" in str(exc.value)

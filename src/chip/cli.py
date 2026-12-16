@@ -178,6 +178,28 @@ def cmd_lint(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def _validate_receipt_entry(source: str, line: int, data: Any) -> dict[str, Any]:
+    entry: dict[str, Any] = {"source": source, "line": line}
+    if not isinstance(data, dict):
+        entry.update(ok=False, error=f"receipt must be an object, got {type(data).__name__}")
+        return entry
+    schema = data.get("schema")
+    try:
+        if schema == OUTCOME_SCHEMA:
+            validate_outcome(data)
+            entry.update(ok=True, kind="outcome")
+        elif schema == RECEIPT_SCHEMA:
+            validate_receipt(data)
+            entry.update(
+                ok=True, kind="run", terminalReason=data.get("terminalReason")
+            )
+        else:
+            entry.update(ok=False, error=f"unknown schema {schema!r}")
+    except ReceiptError as exc:
+        entry.update(ok=False, error=str(exc))
+    return entry
+
+
 def cmd_receipt(args: argparse.Namespace) -> int:
     """Validate receipts from files or stdin; one JSON object or JSONL per source."""
     sources: list[tuple[str, str]] = []
@@ -193,32 +215,27 @@ def cmd_receipt(args: argparse.Namespace) -> int:
 
     results: list[dict[str, Any]] = []
     for name, text in sources:
-        for lineno, raw in enumerate(text.splitlines(), start=1):
-            raw = raw.strip()
-            if not raw:
-                continue
-            entry: dict[str, Any] = {"source": name, "line": lineno}
-            try:
-                data = json.loads(raw)
-            except json.JSONDecodeError as exc:
-                entry.update(ok=False, error=f"invalid JSON: {exc}")
-                results.append(entry)
-                continue
-            schema = data.get("schema")
-            try:
-                if schema == OUTCOME_SCHEMA:
-                    validate_outcome(data)
-                    entry.update(ok=True, kind="outcome")
-                elif schema == RECEIPT_SCHEMA:
-                    validate_receipt(data)
-                    entry.update(
-                        ok=True, kind="run", terminalReason=data.get("terminalReason")
+        stripped = text.strip()
+        if not stripped:
+            continue
+        try:
+            whole = json.loads(stripped)
+        except json.JSONDecodeError:
+            # Not a single JSON document — fall back to line-by-line JSONL.
+            for lineno, raw in enumerate(text.splitlines(), start=1):
+                raw = raw.strip()
+                if not raw:
+                    continue
+                try:
+                    data = json.loads(raw)
+                except json.JSONDecodeError as exc:
+                    results.append(
+                        {"source": name, "line": lineno, "ok": False, "error": f"invalid JSON: {exc}"}
                     )
-                else:
-                    entry.update(ok=False, error=f"unknown schema {schema!r}")
-            except ReceiptError as exc:
-                entry.update(ok=False, error=str(exc))
-            results.append(entry)
+                    continue
+                results.append(_validate_receipt_entry(name, lineno, data))
+        else:
+            results.append(_validate_receipt_entry(name, 1, whole))
 
     ok = all(r["ok"] for r in results) and bool(results)
     lines = []
