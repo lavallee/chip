@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>chip &amp; chipsocket vs RouteLLM, LiteLLM Shadow, DSPy &amp; AgentRun</title>
 <meta name="description" content="Side-by-side comparison of chip and chipsocket against LLM routers (RouteLLM), shadow evaluators (LiteLLM, Ramp), typed prompt frameworks (DSPy, Instructor, BAML), workflow DSLs (AgentRun), and DMN rules engines.">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="admiralty-oss.css">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
 <script>
@@ -14,39 +14,51 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/chip/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/chip/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body>
-
-<header class="site">
-  <div class="wrap bar">
-    <a class="logo" href="./">
-      <span class="mark">chip &amp; chipsocket</span>
-      <span class="mark-sub">vs routers &amp; frameworks</span>
-    </a>
-    <nav aria-label="Sections">
-      <a href="./">overview</a>
-      <a href="./#use-cases">use cases</a>
-      <a href="./#socket">socket</a>
-      <a href="vs-routers.html" aria-current="page">vs routers</a>
-      <a class="gh" href="https://github.com/lavallee/chip" rel="noopener">chip</a>
-      <a class="gh" href="https://github.com/lavallee/chipsocket" rel="noopener">chipsocket</a>
-    </nav>
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">chip</span></a> <span class="lf-ver">v0.4.1</span></div>
+    <div class="lf-links">
+      <a href="index.html#plug">Quickstart</a>
+      <a href="index.html#use-cases">Demo</a>
+      <a href="index.html#ladder">Guide</a>
+      <a href="vs-routers.html" aria-current="page">Compare</a>
+      <a href="https://github.com/lavallee/chip">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
   </div>
 </header>
+<!-- /lf:header -->
 
-<main>
-  <section class="hero">
-    <div class="wrap">
-      <p class="eyebrow">Comparison · Grounded in docs/related-work.md</p>
+
+<div class="adm-hero-band">
+  <div class="adm-wrap">
+    <section class="adm-hero slim">
       <h1>chip &amp; chipsocket vs routers, shadow evals, and agent frameworks</h1>
-      <p class="lede">
+      <p class="adm-lede">
         Most adjacent tools solve a different layer—and several compose directly with
         <strong>chipsocket</strong>. This page states what each tool owns, what it leaves out, and
         when to pick one over the other.
       </p>
-    </div>
-  </section>
+    </section>
+  </div>
+</div>
 
+<main class="adm-main">
   <section class="section">
     <div class="wrap">
       <h2>Side-by-side capability matrix</h2>
@@ -57,7 +69,7 @@
         fail-closed authority.
       </p>
 
-      <table class="measures">
+      <div class="adm-table-wrap"><table class="measures wide">
         <thead>
           <tr>
             <th>Capability</th>
@@ -126,9 +138,9 @@
             <td>Yes — a socket sits inside one step</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
 
-      <div class="two-col" style="margin-top:2rem;">
+      <div class="two-col">
         <div>
           <h3>When to choose chip + chipsocket</h3>
           <ul class="field">
@@ -147,7 +159,7 @@
         </div>
       </div>
 
-      <p class="aside" style="margin-top:2rem;">
+      <p class="aside">
         Full academic and ecosystem survey (including Diffy, GitHub Scientist, Camunda DMN, and
         learning-to-defer papers):
         <a href="https://github.com/lavallee/chip/blob/main/docs/related-work.md">chip/docs/related-work.md</a>.
@@ -156,17 +168,24 @@
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <p>
-      <a href="./">← Back to chip &amp; chipsocket</a> ·
-      <a href="https://lavallee.github.io/">Lyra Forge OSS</a> ·
-      <a href="https://github.com/lavallee/chip" rel="noopener">chip</a> ·
-      <a href="https://github.com/lavallee/chipsocket" rel="noopener">chipsocket</a>
-    </p>
-    <p class="tiny">A contract, not a platform.</p>
-  </div>
-</footer>
 
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="https://github.com/lavallee/chip">Source</a><a href="https://github.com/lavallee/chip/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/chip/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/chip/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/" aria-current="page">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>chip is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>

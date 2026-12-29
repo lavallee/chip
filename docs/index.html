@@ -9,7 +9,7 @@
 <meta property="og:title" content="chip &amp; chipsocket · move the code-vs-model boundary on evidence">
 <meta property="og:description" content="Wrap a decision function in chipsocket to prove which inputs code closes and which actually need a model. Graduate standing, governed behaviors to a chip.">
 <meta property="og:type" content="website">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="admiralty-oss.css">
 <link rel="stylesheet" href="style.css">
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5KKW832H"></script>
 <script>
@@ -17,91 +17,76 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 </script>
+<!-- lf:head -->
+<link rel="icon" type="image/svg+xml" href="lf/favicon.svg">
+<meta property="og:image" content="https://lavallee.github.io/chip/lf/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://lavallee.github.io/chip/lf/card.png">
+<link rel="stylesheet" href="lf/lyra-shell.css">
+<script src="lf/lyra-shell.js"></script>
+<!-- /lf:head -->
 </head>
 <body>
+<!-- lf:header -->
+<header class="lf-bar">
+  <div class="lf-wrap">
+   <nav class="lf-nav" aria-label="Primary">
+    <div class="lf-id"><a class="lf-brand" href="index.html"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">chip</span></a> <span class="lf-ver">v0.4.1</span></div>
+    <div class="lf-links">
+      <a href="index.html#plug">Quickstart</a>
+      <a href="index.html#use-cases">Demo</a>
+      <a href="index.html#ladder">Guide</a>
+      <a href="vs-routers.html">Compare</a>
+      <a href="https://github.com/lavallee/chip">GitHub</a>
+    </div>
+    <button type="button" class="lf-theme" aria-label="Switch between light and dark">Dark</button>
+   </nav>
+  </div>
+</header>
+<!-- /lf:header -->
 
 <a class="skip" href="#use-cases">Skip to content</a>
 
-<header class="site">
-  <div class="wrap bar">
-    <a class="logo" href="./">
-      <span class="mark">chip &amp; chipsocket</span>
-      <span class="mark-sub">chip v0.4.1 · chipsocket v0.3.0</span>
-    </a>
-    <nav aria-label="Sections">
-      <a href="#use-cases">use cases</a>
-      <a href="#socket">how a socket works</a>
-      <a href="#ladder">the ladder</a>
-      <a href="#plug">plug in</a>
-      <a href="#chip">when it’s a chip</a>
-      <a href="vs-routers.html">vs routers</a>
-      <a class="gh" href="https://github.com/lavallee/chip" rel="noopener">chip</a>
-      <a class="gh" href="https://github.com/lavallee/chipsocket" rel="noopener">chipsocket</a>
-    </nav>
+
+<div class="adm-hero-band">
+  <div class="adm-wrap">
+    <section class="adm-hero" aria-labelledby="thesis">
+      <h1 id="thesis">Stop guessing where code ends and the LLM begins.</h1>
+      <p class="adm-lede">
+        chipsocket seats rules, cheap models, and budgeted gold shadows behind one Python function
+        and writes a receipt on every call, so production evidence moves the boundary.
+      </p>
+
+      <div class="adm-cta-row">
+        <div class="adm-cmdbar"><code><span class="adm-prompt" aria-hidden="true">$ </span><span data-cmd>pip install git+https://github.com/lavallee/chip git+https://github.com/lavallee/chipsocket</span></code><button type="button" class="adm-copy-btn">Copy</button></div>
+        <a class="adm-btn-primary" href="#use-cases">Explore 5 use cases</a>
+        <a class="adm-btn-ghost" href="#socket">Step through one call</a>
+      </div>
+
+      <div class="adm-panel" role="group" aria-label="Output of the bundled offline example">
+        <div class="adm-panel-bar">
+          <code>python examples/support_triage.py</code>
+          <span class="adm-panel-meta">Bundled example with canned models. Offline, no API keys.</span>
+        </div>
+        <div class="adm-panel-body">
+<pre><span class="c">=== Live socket report (before learning cuts) ===</span>
+Calls:          120
+Closed by code: 17.5%
+Escalations:    {'byTrigger': {'abstained': 99}, 'boundary': 99, 'operations': 0, 'dominant': 'boundary'}
+
+<span class="c">=== Learned cuts from labelled receipts (precision &gt;= 95%) ===</span>
+lo=0.25  hi=0.75  <span class="s">closes=64.2%</span>
+evidence:       sha256:71a1050f1ede500d
+new member:     code:triage-learned-cuts@sha256:4c5e86b19824bd52</pre>
+        </div>
+      </div>
+    </section>
   </div>
-</header>
+</div>
 
-<main>
-
-  <section class="hero" aria-labelledby="thesis">
-    <div class="wrap">
-      <p class="eyebrow">Lyra Forge · Open Source</p>
-      <div class="hero-grid">
-        <div>
-          <h1 id="thesis">Stop guessing where code ends and the LLM begins.</h1>
-          <p class="lede">
-            Most AI systems pay an LLM to decide 100% of inputs—even when 50–70% are obvious cases
-            a 15-line rule could answer in 2ms for $0—or run brittle heuristics with no proof they
-            still agree with a frontier model.
-          </p>
-          <p class="lede">
-            <strong>chipsocket</strong> seats rules, cheap models, and budgeted gold shadows behind
-            one Python function and writes a receipt on every call, so production evidence moves the
-            boundary. <strong>chip</strong> packages the few behaviors that earn standing governance,
-            state, and fail-closed authority.
-          </p>
-          <div class="hero-actions">
-            <a class="btn-primary" href="#use-cases">Explore 5 real use cases</a>
-            <a class="btn-secondary" href="#socket">Step through one call</a>
-            <a class="btn-secondary" href="vs-routers.html">Compare vs routers &amp; DSPy</a>
-          </div>
-        </div>
-        <div class="install" aria-label="Install">
-<pre class="code"><span class="c"># 1. Start with one Python function (socket runner)</span>
-<span class="prompt">$</span> pip install git+https://github.com/lavallee/chip \
-              git+https://github.com/lavallee/chipsocket
-
-<span class="c"># 2. Run the offline examples (no API keys)</span>
-<span class="prompt">$</span> python examples/support_triage.py
-<span class="prompt">$</span> chipsocket report /tmp/support-receipts.jsonl</pre>
-          <p class="note">Python 3.12+ · zero required dependencies · MIT license. PyPI publication pending; source install works today.</p>
-        </div>
-      </div>
-
-      <div class="pair-grid" aria-label="How chipsocket and chip fit together">
-        <div class="pair-card">
-          <p class="pair-tag">Start here · Stateless decision</p>
-          <h2>chipsocket — wrap one function</h2>
-          <p>
-            Decorate a Python function with <code>@contract</code>. Deterministic code runs first
-            and returns <code>Abstain("band", score=s)</code> on ambiguous inputs. Models answer the
-            middle; a sampled gold shadow + noise-floor re-run checks accuracy.
-            <code>chipsocket cuts</code> learns the exact score thresholds from labelled receipts.
-          </p>
-        </div>
-        <div class="pair-card">
-          <p class="pair-tag">Graduate here · Standing behavior</p>
-          <h2>chip — govern a standing job</h2>
-          <p>
-            When a behavior watches a feed or queue continuously, owns a cursor, or triggers
-            downstream actions, package it as a <strong>chip</strong>: one promise, typed ports,
-            adversarial fixtures, quiet receipts on uneventful runs, and fail-closed authority
-            ceilings. Most functions stay sockets—<code>chip.placement</code> tells you when.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
+<main class="adm-main">
 
   <!-- ======================================================================
        INTERACTIVE USE-CASE EXPLORER
@@ -482,6 +467,41 @@ s.shadow(banded(cheap_model, score=<span class="kw">lambda</span> r: r.risk,
   </section>
 
   <!-- ======================================================================
+       THE TWO HALVES
+       ====================================================================== -->
+  <section id="halves" class="section" aria-labelledby="halves-h">
+    <div class="wrap">
+      <h2 id="halves-h">How chipsocket and chip fit together</h2>
+      <p class="section-lede">
+        Most AI systems pay an LLM to decide 100% of inputs—even when 50–70% are obvious cases
+        a 15-line rule could answer in 2ms for $0—or run brittle heuristics with no proof they
+        still agree with a frontier model. Start with a socket; package the few behaviors that earn
+        standing governance, state, and fail-closed authority as a chip.
+      </p>
+      <ul class="adm-rows">
+        <li class="adm-row">
+          <h3>chipsocket: wrap one function</h3>
+          <p>
+            Decorate a Python function with <code>@contract</code>. Deterministic code runs first
+            and returns <code>Abstain("band", score=s)</code> on ambiguous inputs. Models answer the
+            middle; a sampled gold shadow + noise-floor re-run checks accuracy.
+            <code>chipsocket cuts</code> learns the exact score thresholds from labelled receipts.
+          </p>
+        </li>
+        <li class="adm-row">
+          <h3>chip: govern a standing job</h3>
+          <p>
+            When a behavior watches a feed or queue continuously, owns a cursor, or triggers
+            downstream actions, package it as a <strong>chip</strong>: one promise, typed ports,
+            adversarial fixtures, quiet receipts on uneventful runs, and fail-closed authority
+            ceilings. Most functions stay sockets—<code>chip.placement</code> tells you when.
+          </p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================================================================
        STEPPED SOCKET CALL
        ====================================================================== -->
   <section id="socket" class="section" aria-labelledby="socket-h">
@@ -714,7 +734,7 @@ s.shadow(banded(cheap_model, score=<span class="kw">lambda</span> r: r.risk,
         socket can state about itself. No dashboard daemon required; it is a pure fold over records.
       </p>
 
-      <table class="measures">
+      <div class="adm-table-wrap"><table class="measures">
         <thead>
           <tr><th scope="col">Measure</th><th scope="col">Answers</th></tr>
         </thead>
@@ -736,7 +756,7 @@ s.shadow(banded(cheap_model, score=<span class="kw">lambda</span> r: r.risk,
             <td>With labels: where the scoring member abstained, what was the truth by score bucket? <code>chipsocket cuts</code> finds the widest tails that clear your precision bar.</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
 
       <div class="callout">
         <h3>Why the noise floor is not optional</h3>
@@ -761,6 +781,16 @@ s.shadow(banded(cheap_model, score=<span class="kw">lambda</span> r: r.risk,
         and learned cuts behind it.
       </p>
 
+      <h3>Install it and run the offline example</h3>
+      <ol class="cmds">
+        <li><p>Install both packages from source. PyPI publication is pending.</p><div class="adm-cmdbar"><code><span class="adm-prompt" aria-hidden="true">$ </span><span data-cmd>pip install git+https://github.com/lavallee/chip git+https://github.com/lavallee/chipsocket</span></code><button type="button" class="adm-copy-btn">Copy</button></div></li>
+        <li><p>Get the examples.</p><div class="adm-cmdbar"><code><span class="adm-prompt" aria-hidden="true">$ </span><span data-cmd>git clone https://github.com/lavallee/chipsocket &amp;&amp; cd chipsocket</span></code><button type="button" class="adm-copy-btn">Copy</button></div></li>
+        <li><p>Run one. It needs no API keys.</p><div class="adm-cmdbar"><code><span class="adm-prompt" aria-hidden="true">$ </span><span data-cmd>python examples/support_triage.py</span></code><button type="button" class="adm-copy-btn">Copy</button></div></li>
+        <li><p>Read its receipts.</p><div class="adm-cmdbar"><code><span class="adm-prompt" aria-hidden="true">$ </span><span data-cmd>chipsocket report /tmp/support-receipts.jsonl</span></code><button type="button" class="adm-copy-btn">Copy</button></div></li>
+      </ol>
+      <p class="aside">Python 3.12+ · zero required dependencies · MIT license.</p>
+
+      <h3>Wrap your own function</h3>
       <div class="code-notes">
 <pre class="code"><code><span class="kw">from</span> chipsocket <span class="kw">import</span> Abstain, contract, model
 
@@ -939,19 +969,36 @@ codex plugin add chip-contract@lyra-forge</code></pre>
 
 </main>
 
-<footer>
-  <div class="wrap">
-    <p>
-      <a href="https://lavallee.github.io/">Lyra Forge OSS</a> ·
-      <a href="https://github.com/lavallee/chip" rel="noopener">chip</a> ·
-      <a href="https://github.com/lavallee/chipsocket" rel="noopener">chipsocket</a> ·
-      <a href="vs-routers.html">vs routers</a> ·
-      <a href="https://github.com/lavallee/chip/blob/main/LICENSE">MIT license</a>
-    </p>
-    <p class="tiny">A contract, not a platform. Every call receipted; every cut earned on evidence.</p>
-  </div>
-</footer>
 
 <script src="site.js"></script>
+<script>
+document.querySelectorAll('.adm-copy-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = b.parentNode.querySelector('[data-cmd]').textContent
+    navigator.clipboard.writeText(text).then(function () {
+      b.textContent = 'Copied'; b.dataset.copied = 'true'
+      setTimeout(function () { b.textContent = 'Copy'; delete b.dataset.copied }, 1500)
+    })
+  })
+})
+</script>
+<!-- lf:footer -->
+<footer class="lf-foot">
+ <div class="lf-wrap">
+  <div class="lf-foot-top">
+   <a class="lf-brand lf-id" href="https://lyra-forge.com/open-source/"><img src="lf/mark.svg" alt="" width="25" height="34"><span class="lf-name">Lyra Forge open source</span></a>
+   <div class="lf-project"><a href="https://github.com/lavallee/chip">Source</a><a href="https://github.com/lavallee/chip/blob/main/CHANGELOG.md">Changelog</a><a href="https://raw.githubusercontent.com/lavallee/chip/main/llms.txt">llms.txt</a><a href="https://github.com/lavallee/chip/blob/main/LICENSE">MIT license</a></div>
+  </div>
+  <nav class="lf-family" aria-label="Lyra Forge open-source tools">
+   <div><h2>Collaborate</h2><ul><li><a href="https://lavallee.github.io/toucan/">toucan</a></li><li><a href="https://lavallee.github.io/leyline/">leyline</a></li><li><a href="https://lavallee.github.io/artoo/">artoo</a></li><li><a href="https://lavallee.github.io/vizier/">vizier</a></li><li><a href="https://lavallee.github.io/des/">des</a></li></ul></div>
+   <div><h2>Research &amp; data</h2><ul><li><a href="https://lavallee.github.io/flip/">flip</a></li><li><a href="https://lavallee.github.io/flip-genealogy/">flip-genealogy</a></li><li><a href="https://kickstand.fyi/">kickstand</a></li></ul></div>
+   <div><h2>Work &amp; knowledge</h2><ul><li><a href="https://lavallee.github.io/daymark/">daymark</a></li><li><a href="https://lavallee.github.io/eno/">eno</a></li></ul></div>
+   <div><h2>Agent skills</h2><ul><li><a href="https://lavallee.github.io/spindle/">spindle</a></li><li><a href="https://lavallee.github.io/yoinker/">yoinker</a></li></ul></div>
+   <div><h2>Infrastructure</h2><ul><li><a href="https://lavallee.github.io/somm/">somm</a></li><li><a href="https://lavallee.github.io/gipper/">gipper</a></li><li><a href="https://lavallee.github.io/milton/">milton</a></li><li><a href="https://lavallee.github.io/chip/" aria-current="page">chip</a></li></ul></div>
+  </nav>
+  <div class="lf-foot-meta"><span>chip is made by <a href="https://lavallee.github.io/">Marc Lavallee</a> at <a href="https://lyra-forge.com/">Lyra Forge</a>.</span><a href="https://github.com/lyra-forge/marketplace">Plugins for Claude Code and Codex</a></div>
+ </div>
+</footer>
+<!-- /lf:footer -->
 </body>
 </html>
